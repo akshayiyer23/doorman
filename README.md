@@ -192,8 +192,7 @@ Full list with notes: [`.env.example`](.env.example).
         <li>Slack and CRM wiring</li>
         <li>An accuracy report on your own data, holdout included</li>
       </ul>
-      <!-- PLACEHOLDER BOOKING_URL: replace "#BOOKING_URL" below with your consulting calendar link (not the demo's test event) -->
-      <a href="#BOOKING_URL"><img src="docs/assets/btn-book-call.svg" alt="Book a call" height="40"></a>
+      <a href="https://cal.com/akshay-iyer-uefzeh/inbound-routing-setup-intro-call"><img src="docs/assets/btn-book-call.svg" alt="Book a call" height="40"></a>
     </td>
   </tr>
 </table>
