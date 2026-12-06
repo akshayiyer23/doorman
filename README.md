@@ -20,11 +20,10 @@ Then it shows a booking calendar, a thank-you with follow-ups, or a polite redir
 <br><br>
 
 <!-- PLACEHOLDERS (comments must stay above the buttons, or GitHub splits the row):
-     LOOM_URL: replace every "#LOOM_URL" in this file with your Loom video link
-     LIVE_DEMO_URL: replace every "#LIVE_DEMO_URL" in this file with the production demo URL -->
+     LOOM_URL: replace every "#LOOM_URL" in this file with your Loom video link -->
 <a href="#LOOM_URL"><img src="docs/assets/btn-watch-demo.svg" alt="Watch the 2-min demo" height="40"></a>
 &nbsp;
-<a href="#LIVE_DEMO_URL"><img src="docs/assets/btn-live-demo.svg" alt="Try the live demo" height="40"></a>
+<a href="https://doorman-kappa.vercel.app"><img src="docs/assets/btn-live-demo.svg" alt="Try the live demo" height="40"></a>
 &nbsp;
 <a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fakshayiyer23%2Fdoorman&env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,APOLLO_API_KEY&envDescription=Supabase%20for%20lead%20storage%2C%20Apollo%20for%20enrichment.%20Everything%20else%20is%20optional.&envLink=https%3A%2F%2Fgithub.com%2Fakshayiyer23%2Fdoorman%2Fblob%2Fmain%2F.env.example&project-name=doorman"><img src="https://vercel.com/button" alt="Deploy with Vercel" height="40"></a>
 
@@ -301,7 +300,7 @@ Docs: [Results](docs/results.md) · [Weekly Clay re-rank](docs/clay-signals.md) 
 
 <a href="#LOOM_URL"><img src="docs/assets/btn-watch-demo.svg" alt="Watch the 2-min demo" height="40"></a>
 &nbsp;
-<a href="#LIVE_DEMO_URL"><img src="docs/assets/btn-live-demo.svg" alt="Try the live demo" height="40"></a>
+<a href="https://doorman-kappa.vercel.app"><img src="docs/assets/btn-live-demo.svg" alt="Try the live demo" height="40"></a>
 &nbsp;
 <a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fakshayiyer23%2Fdoorman&env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,APOLLO_API_KEY&envDescription=Supabase%20for%20lead%20storage%2C%20Apollo%20for%20enrichment.%20Everything%20else%20is%20optional.&envLink=https%3A%2F%2Fgithub.com%2Fakshayiyer23%2Fdoorman%2Fblob%2Fmain%2F.env.example&project-name=doorman"><img src="https://vercel.com/button" alt="Deploy with Vercel" height="40"></a>
 
