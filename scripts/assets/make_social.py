@@ -59,13 +59,13 @@ def main():
     stat_bottom = headline_top + (b - t)
     d.text((right, stat_bottom + 34), "HOLDOUT ACCURACY", font=font(mono, 20), fill=cream_at(0.70), anchor="rs")
     # Result chips; labels and the repo URL share one baseline.
-    chip_font = font(mono, 20)
+    label_font = font(mono, 20)
     baseline = 530
     x = 90
     for label, on in [("GREAT → CALENDAR", True), ("OKAY → THANK-YOU", False), ("BAD → REDIRECT", False)]:
-        w = d.textlength(label, font=chip_font) + 40
+        w = d.textlength(label, font=label_font) + 40
         d.rectangle([x, 500, x + w, 546], fill=OXBLOOD if on else None, outline=OXBLOOD if on else "#6b6559", width=2)
-        d.text((x + 20, baseline), label, font=chip_font, fill=CREAM if on else MUTED, anchor="ls")
+        d.text((x + 20, baseline), label, font=label_font, fill=CREAM if on else MUTED, anchor="ls")
         x += w + 16
     d.text((right, baseline), "github.com/akshayiyer23/doorman", font=font(mono, 18), fill=cream_at(0.50), anchor="rs")
     img.save(OUT, optimize=True)
