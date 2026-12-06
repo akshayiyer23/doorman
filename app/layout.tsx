@@ -21,7 +21,7 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Tallyline — Doorman demo",
+  title: "Tallyline · Doorman demo",
   description: "Demo landing page for Doorman, an open-source demo-form lead router.",
 };
 
