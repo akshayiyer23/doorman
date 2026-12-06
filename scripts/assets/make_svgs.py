@@ -151,7 +151,7 @@ def results(p):
             out.append(f'<rect x="{left}" y="{y + 4}" width="{w:.0f}" height="26" fill="{p["bar_soft"]}"/>')
         out.append(text(left + w + 10, y + 23, f"{val}%", 16, p["text"], family=DISPLAY, spacing=0.4))
         out.append(text(left, y + 46, note, 10, p["text"] if style == "accent" else p["muted"], spacing=0.4))
-    out.append(text(32, H - 18, "Holdout = 15 new leads, labeled from the ICP alone, run once. The number to trust.", 10, p["muted"], spacing=0.2))
+    out.append(text(32, H - 18, "Holdout: 15 new leads, labeled from the ICP alone and run once with the rules frozen.", 10, p["muted"], spacing=0.2))
     out.append("</svg>")
     return "\n".join(out)
 

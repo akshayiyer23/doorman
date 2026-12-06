@@ -197,7 +197,7 @@ actions:
     button_url: "/docs" # relative URLs resolve against this Doorman deployment
     # Shown under the button when the visitor used a personal email, so a real
     # buyer who typed their gmail by habit can try again with a work email.
-    personal_email_retry: "Using a personal email? Try again with your work email"
+    personal_email_retry: "Try again with your work email if you used a personal one"
 
 # Follow-up drafts for okay-fit leads. Drafts only: nothing is ever sent.
 # Placeholders: {{first_name}} {{company}} {{title}} {{need}} {{sender_name}} {{product_name}}
@@ -240,7 +240,7 @@ followups:
 
         {{sender_name}}
 
-# One-line "why" for the sales team. Only great/okay leads that were actually
+# One-line "why" for the sales team. Only great/okay leads that were
 # scored call Claude; everyone else gets a free template sentence.
 reason:
   use_ai: true

@@ -6,7 +6,7 @@ Running notes on what broke and how it was fixed. Feeds the README's
 ## Stage 1: landing page, form, Supabase logging
 
 - **`npm i -D vitest` failed with ERESOLVE.** create-next-app pinned `@types/node@^20`, but vitest 5 wants `^22 || >=24`.
-  Fix: bumped `@types/node` to `^24` to match the Node version we actually run.
+  Fix: bumped `@types/node` to `^24` to match the Node version we run.
 - **`.env.example` was silently gitignored.** The default `.env*` rule matched it too, so the file listing every
   required key would never have been committed. Fix: added `!.env.example` after `.env*`.
 - **Missing Supabase keys returned an empty 500.** `requireEnv` threw outside any try/catch, so the browser got no
@@ -90,7 +90,7 @@ One tradeoff: with the 1-credit rule, a matched person whose company Apollo does
   levels, or guessed from the form's job title) at "okay". Weights are unchanged and a test pins them.
   - Caps can only lower a path, never raise one: the config refuses `max_path: great`, and an IC who scores
     "bad" stays "bad".
-  - Unknown seniority isn't capped. The cap needs evidence that someone is an IC, not just missing data.
+  - Unknown seniority isn't capped. The cap needs evidence that someone is an IC; missing data doesn't count.
   - The cap is recorded in `leads.path_capped_by` (e.g. `seniority:entry`, migration `0004`), so a lead with
     score 78 and path "okay" is explained, not a mystery.
   - Why not lower the weights instead? No weight setting makes "IC = never great" true for every company. A rule
@@ -286,7 +286,7 @@ One tradeoff: with the 1-credit rule, a matched person whose company Apollo does
   field names Doorman had never seen, mapped correctly into Supabase (`examples/plain-html/`).
 - **The old bot trap would have eaten real leads.** It treated any field named `website` as the honeypot, but plenty
   of real forms ask for a company website, so those visitors would have been silently discarded as bots. Now the
-  honeypot must be marked with `data-doorman-honeypot`, and a test checks that a normal `website` field is just data.
+  honeypot must be marked with `data-doorman-honeypot`, and a test checks that Doorman treats a normal `website` field as data.
 - **Headless mode** (`data-doorman-ui="none"`): `doorman:pending` / `doorman:decided` (path + action) /
   `doorman:error` events, and the page is left untouched. The events also fire in normal mode.
 - **Several forms, several ICPs.** `forms.yaml` maps form ids to config files, and anything unlisted uses the default.
@@ -300,13 +300,13 @@ One tradeoff: with the 1-credit rule, a matched person whose company Apollo does
   page, so no webhook or correlation id is needed. Messages are accepted only from tally.so and only from the iframe
   inside a `data-doorman-tally` wrapper. Typeform only exposes a `responseId` client-side, so it needs a webhook flow:
   designed in docs/form-providers.md, not built.
-- **Test-harness trap:** reloading embed.js in the same jsdom window left earlier copies' MutationObservers attached,
+- **Test setup trap:** Reloading embed.js in the same jsdom window left earlier copies' MutationObservers attached,
   so forms were submitted 11 times in one test. Each test now gets a fresh `<html>` root. On real pages the
   double-load guard prevents it.
 
 ## Weekly Clay signal re-rank (CSV, no webhooks)
 
-- **Built for the Clay plan I actually have.** Real-time Clay mode needs the Webhook source and HTTP API column. This
+- **Built for my current Clay plan.** Real-time Clay mode needs the Webhook source and HTTP API column. This
   loop needs neither: `clay:export` → Clay table with five signal columns and a score formula → `clay:import` →
   `clay:digest` posts the top 5 okay leads to Slack.
 - **Research before writing the Clay guide.** Clay University confirmed the CSV import path, the JavaScript formula

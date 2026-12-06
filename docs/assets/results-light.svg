@@ -16,5 +16,5 @@
 <rect x="150" y="214" width="392" height="26" fill="#6e2a26"/>
 <text x="552.0" y="233" font-family="Anton, 'Oswald', Impact, 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif" font-size="16" font-weight="400" fill="#141414" text-anchor="start" letter-spacing="0.4">80%</text>
 <text x="150" y="256" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="400" fill="#141414" text-anchor="start" letter-spacing="0.4">new leads, rules frozen</text>
-<text x="32" y="282" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="400" fill="#5a554c" text-anchor="start" letter-spacing="0.2">Holdout = 15 new leads, labeled from the ICP alone, run once. The number to trust.</text>
+<text x="32" y="282" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="400" fill="#5a554c" text-anchor="start" letter-spacing="0.2">Holdout: 15 new leads, labeled from the ICP alone and run once with the rules frozen.</text>
 </svg>

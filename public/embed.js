@@ -267,7 +267,7 @@
     var frame = el("iframe", "doorman-cal");
     frame.src = url.toString();
     frame.title = "Book a time";
-    var link = el("a", "doorman-link", "Calendar not loading? Open the booking page");
+    var link = el("a", "doorman-link", "Open the booking page if the calendar doesn't load");
     link.href = url.toString();
     link.target = "_blank";
     link.rel = "noopener";
