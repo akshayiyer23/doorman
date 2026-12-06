@@ -31,6 +31,9 @@ npm run clay:digest                       # 4b. post it
 ```
 
 - `--include-eval` on export keeps eval leads (left out by default). Demo-page sample leads are never exported.
+- Export skips reserved test domains (`*.example`, `example.com`, `*.test`, `*.invalid`) so fake rows never reach a
+  paid Clay table. `--include-test-domains` keeps them.
+- Export keeps one row per work email, the most recent decision, and prints how many duplicates it removed.
 - `DOORMAN_SLACK_MUTE=1 npm run clay:digest` runs everything but doesn't post.
 - One-time setup: run `supabase/migrations/0007_signals.sql` in the Supabase SQL editor.
 

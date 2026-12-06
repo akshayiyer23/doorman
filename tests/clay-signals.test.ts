@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sendSlackAlert } from "@/lib/actions/slack";
 import {
-  buildDigest, EXPORT_HEADER, exportFileName, matchByEmail, parseRanked, selectForExport, splitName, toExportRows, topForDigest,
+  buildDigest, EXPORT_HEADER, exportFileName, isTestDomain, matchByEmail, parseRanked, selectForExport, splitName, toExportRows, topForDigest,
   type LeadRow,
 } from "@/lib/clay-signals";
 import { csvRecords, parseCsv, toCsv } from "@/lib/csv";
@@ -27,22 +27,71 @@ describe("export filtering", () => {
     lead({ id: "undecided", email: "u@acme.example", decided_at: null }),
     lead({ id: "future", email: "f@acme.example", decided_at: new Date(NOW.getTime() + 60_000).toISOString() }),
   ];
+  // These fixtures live on .example, so the window/eval tests opt in to test domains.
+  const ids = (o: { days: number; includeEval: boolean }, rows = leads) =>
+    selectForExport(rows, { now: NOW, includeTestDomains: true, ...o }).leads.map((l) => l.id).sort();
 
-  it("keeps okay leads from the last N days, and drops eval, sample, other paths, and old leads", () => {
-    expect(selectForExport(leads, { now: NOW, days: 7, includeEval: false }).map((l) => l.id)).toEqual(["recent"]);
+  it("keeps okay leads decided in the window, minus eval, sample, undecided, and future rows", () => {
+    expect(ids({ days: 7, includeEval: false })).toEqual(["recent"]);
   });
 
   it("--include-eval adds eval leads back; sample leads never come back", () => {
-    expect(selectForExport(leads, { now: NOW, days: 7, includeEval: true }).map((l) => l.id).sort()).toEqual(["eval", "recent"]);
+    expect(ids({ days: 7, includeEval: true })).toEqual(["eval", "recent"]);
   });
 
   it("--days widens the window", () => {
-    expect(selectForExport(leads, { now: NOW, days: 10, includeEval: false }).map((l) => l.id).sort()).toEqual(["old", "recent"]);
+    expect(ids({ days: 10, includeEval: false })).toEqual(["old", "recent"]);
   });
 
-  it("one row per person: the most recent decision wins, emails compared case-insensitively", () => {
-    const twice = [lead({ id: "first", email: "Ada@Acme.example", decided_at: daysAgo(5) }), lead({ id: "second", decided_at: daysAgo(1) })];
-    expect(selectForExport(twice, { now: NOW, days: 7, includeEval: false }).map((l) => l.id)).toEqual(["second"]);
+  it("skips reserved test domains by default and counts them; --include-test-domains keeps them", () => {
+    const mixed = [
+      lead({ id: "real", email: "ana@northwind.com" }),
+      lead({ id: "dotexample", email: "x@retailco.example" }),
+      lead({ id: "examplecom", email: "x@example.com" }),
+      lead({ id: "sub", email: "x@mail.example.com" }),
+      lead({ id: "dottest", email: "x@shop.test" }),
+      lead({ id: "invalid", email: "x@nowhere.invalid" }),
+    ];
+    const def = selectForExport(mixed, { now: NOW, days: 7, includeEval: false });
+    expect(def.leads.map((l) => l.id)).toEqual(["real"]);
+    expect(def.testDomains).toBe(5);
+    const all = selectForExport(mixed, { now: NOW, days: 7, includeEval: false, includeTestDomains: true });
+    expect(all.leads).toHaveLength(6);
+    expect(all.testDomains).toBe(0);
+  });
+
+  it("a sample lead stays out even with --include-test-domains", () => {
+    expect(ids({ days: 7, includeEval: true }, [lead({ id: "sample", email: "maya@samples.tallyline.example" })])).toEqual([]);
+  });
+
+  it("recognizes only reserved domains as test domains", () => {
+    for (const e of ["a@b.example", "a@example.com", "a@example.org", "a@x.example.net", "a@b.test", "a@b.invalid", " A@B.EXAMPLE "]) {
+      expect(isTestDomain(e), e).toBe(true);
+    }
+    for (const e of ["a@example.co", "a@myexample.com", "a@test.com", "a@examples.io", "a@invalid.org", "a@contest.ai"]) {
+      expect(isTestDomain(e), e).toBe(false);
+    }
+  });
+
+  it("one row per person: the most recent decision wins, emails compared case-insensitively, duplicates counted", () => {
+    const rows = [
+      lead({ id: "first", email: "Ada@Northwind.com", decided_at: daysAgo(5) }),
+      lead({ id: "second", email: "ada@northwind.com", decided_at: daysAgo(1) }),
+      lead({ id: "third", email: " ADA@northwind.com ", decided_at: daysAgo(3) }),
+      lead({ id: "other", email: "bo@northwind.com", decided_at: daysAgo(2) }),
+    ];
+    const sel = selectForExport(rows, { now: NOW, days: 7, includeEval: false });
+    expect(sel.leads.map((l) => l.id)).toEqual(["second", "other"]);
+    expect(sel.duplicates).toBe(2);
+  });
+
+  it("duplicates are counted only among rows that pass the other filters", () => {
+    const rows = [
+      lead({ id: "a", email: "ada@northwind.com", decided_at: daysAgo(1) }),
+      lead({ id: "old", email: "ada@northwind.com", decided_at: daysAgo(30) }),
+      lead({ id: "great", email: "ada@northwind.com", path: "great" }),
+    ];
+    expect(selectForExport(rows, { now: NOW, days: 7, includeEval: false })).toMatchObject({ duplicates: 0, testDomains: 0 });
   });
 
   it("shapes rows for Clay, preferring enrichment over the form", () => {

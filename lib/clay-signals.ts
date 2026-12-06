@@ -23,11 +23,27 @@ export type LeadRow = {
 export const EXPORT_HEADER = ["first_name", "last_name", "work_email", "company", "domain", "title", "doorman_score", "decided_at"] as const;
 export type ExportRow = Record<(typeof EXPORT_HEADER)[number], string | number>;
 
-// Okay leads decided in the last `days` days. Eval leads only with includeEval;
-// demo-page sample leads never. One row per email (the most recent decision).
-export function selectForExport(leads: LeadRow[], opts: { now: Date; days: number; includeEval: boolean }): LeadRow[] {
+// Reserved for documentation and testing (RFC 2606 / RFC 6761), so no real
+// visitor has one and no enrichment provider can find anything for it.
+export function isTestDomain(email: string): boolean {
+  const domain = email.trim().toLowerCase().split("@").pop() ?? "";
+  return /(^|\.)(example|test|invalid)$/.test(domain) || /(^|\.)example\.(com|net|org)$/.test(domain);
+}
+
+export type ExportSelection = { leads: LeadRow[]; duplicates: number; testDomains: number };
+
+// Okay leads decided in the last `days` days. Eval leads only with includeEval,
+// reserved test domains only with includeTestDomains, demo-page sample leads
+// never. One row per email (the most recent decision); `duplicates` counts the
+// older rows dropped.
+export function selectForExport(
+  leads: LeadRow[],
+  opts: { now: Date; days: number; includeEval: boolean; includeTestDomains?: boolean },
+): ExportSelection {
   const since = opts.now.getTime() - opts.days * 24 * 60 * 60 * 1000;
   const latest = new Map<string, LeadRow>();
+  let duplicates = 0;
+  let testDomains = 0;
   for (const lead of leads) {
     if (lead.path !== "okay" || !lead.decided_at) continue;
     const decided = new Date(lead.decided_at).getTime();
@@ -35,10 +51,19 @@ export function selectForExport(leads: LeadRow[], opts: { now: Date; days: numbe
     if (lead.is_eval && !opts.includeEval) continue;
     const email = lead.email.trim().toLowerCase();
     if (email.endsWith(`@${SAMPLE_DOMAIN}`)) continue;
+    if (!opts.includeTestDomains && isTestDomain(email)) {
+      testDomains++;
+      continue;
+    }
     const seen = latest.get(email);
+    if (seen) duplicates++;
     if (!seen || new Date(seen.decided_at!).getTime() < decided) latest.set(email, lead);
   }
-  return [...latest.values()].sort((a, b) => (b.decided_at! > a.decided_at! ? 1 : -1));
+  return {
+    leads: [...latest.values()].sort((a, b) => (b.decided_at! > a.decided_at! ? 1 : -1)),
+    duplicates,
+    testDomains,
+  };
 }
 
 export function splitName(name: string): { first: string; last: string } {

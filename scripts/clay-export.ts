@@ -1,7 +1,7 @@
 /**
  * Export okay-fit leads for a weekly Clay re-rank.
  *
- *   npm run clay:export -- --days 7 [--include-eval]
+ *   npm run clay:export -- --days 7 [--include-eval] [--include-test-domains]
  *
  * Writes data/exports/okay-leads-YYYY-MM-DD.csv (gitignored: real people).
  * Build the Clay table from it with docs/clay-signals.md.
@@ -18,6 +18,7 @@ async function main() {
   const days = Number(arg("days") ?? 7);
   if (!Number.isInteger(days) || days < 1 || days > 365) fail("--days must be a whole number from 1 to 365");
   const includeEval = flag("include-eval");
+  const includeTestDomains = flag("include-test-domains");
   const now = new Date();
   const db = scriptDb();
 
@@ -31,7 +32,7 @@ async function main() {
     .limit(5000);
   if (error) fail(`could not read leads: ${error.message}`);
 
-  const leads = selectForExport((data ?? []) as LeadRow[], { now, days, includeEval });
+  const { leads, duplicates, testDomains } = selectForExport((data ?? []) as LeadRow[], { now, days, includeEval, includeTestDomains });
   const emails = leads.map((l) => l.email.trim().toLowerCase());
   const { data: enr, error: enrError } = emails.length
     ? await db.from("enrichments").select("email, normalized").in("email", emails)
@@ -49,6 +50,8 @@ async function main() {
   const skippedEval = (data ?? []).filter((l) => l.is_eval).length;
   console.log(`Exported ${leads.length} okay lead(s) from the last ${days} day(s) → ${file}`);
   if (!includeEval && skippedEval) console.log(`(left out ${skippedEval} eval lead row(s); add --include-eval to keep them)`);
+  if (testDomains) console.log(`(left out ${testDomains} row(s) on reserved test domains like .example; add --include-test-domains to keep them)`);
+  console.log(`Removed ${duplicates} duplicate row(s) by work email, keeping each person's most recent decision.`);
   if (leads.length === 0) console.log("Nothing to re-rank this week.");
 }
 
