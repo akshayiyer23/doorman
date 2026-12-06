@@ -66,8 +66,11 @@ describe("renderResults", () => {
 describe("report formatting", () => {
   it("shows sub-cent costs instead of rounding them to $0.0000", () => {
     const m = renderResults([{ startedAt: "t", base: "x", mode: "apollo", file: "f", icpYamlSha: "a",
-      results: [r("great", "great", { costUsd: 0.00006 }), r("great", "great", { costUsd: 0.00002 })] }]);
-    expect(m).toContain("| Cost per lead | $0.000040 |");
+      results: [r("great", "great", { costUsd: 0.02506 }), r("great", "great", { costUsd: 0.02502 })] }]);
+    // 1 credit per lead at $0.025 is Apollo spend; only the remainder is Claude.
+    expect(m).toContain("| Apollo credits per lead | 1.00 |");
+    expect(m).toContain("| Claude cost per lead | $0.000040 |");
+    expect(m).not.toMatch(/\| Cost per lead/);
   });
 
   it("only claims real Apollo lookups when the first run was cold", () => {
@@ -97,7 +100,7 @@ describe("decisionRulesSha", async () => {
 describe("cached rerun vs cold baseline", () => {
   it("marks the rerun's speed and cost as cached, not as a tuning win", () => {
     const cold = { startedAt: "1", base: "x", mode: "apollo", file: "f", icpYamlSha: "a", results: [r("great", "great")] };
-    const rerun = { ...cold, startedAt: "2", icpYamlSha: "b", results: [r("great", "great", { enrichmentSource: "cache", costUsd: 0.00005, clientMs: 500 })] };
+    const rerun = { ...cold, startedAt: "2", icpYamlSha: "b", results: [r("great", "great", { enrichmentSource: "cache", credits: 0, costUsd: 0.00005, clientMs: 500 })] };
     const md = renderResults([cold, rerun]);
     expect(md).toMatch(/\| p50 submit → decision \| 1\.0s \| 0\.5s † \|/);
     expect(md).toMatch(/\| Accuracy vs\. hand labels \| 100% \(1\/1\) \| 100% \(1\/1\) \|/); // accuracy isn't flagged

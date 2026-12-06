@@ -214,7 +214,7 @@ One tradeoff: with the 1-credit rule, a matched person whose company Apollo does
   industry is "professional training & coaching" (software only as a secondary tag) is now capped at okay. That's the
   cost of a primary-industry rule. Caveat: tuned on the same 30 leads, so 90% is optimistic; 73% is the honest number.
 - **The report nearly credited tuning with speed and cost.** The rerun was cached, so it showed 0.9s and $0.00005
-  vs. 1.2s and $0.02 for the cold run. Fix: the cached column's speed and cost cells are marked † and readers are
+  vs. 1.2s and 0.87 Apollo credits per lead for the cold run. Fix: the cached column's speed and cost cells are marked † and readers are
   told to compare speed and cost on the cold run only.
 
 ### Known limitations
@@ -325,8 +325,9 @@ One tradeoff: with the 1-credit rule, a matched person whose company Apollo does
 ## README as a landing page
 
 - **Every number in the README comes from the saved eval runs**, re-read before writing: baseline 73% (22/30, cold),
-  tuned 90% (27/30, cached rerun), holdout 80% (12/15, cold), p50 1.2s / p95 2.0s, $0.0217 per lead at the
-  placeholder $0.025 per credit, which the README states.
+  tuned 90% (27/30, cached rerun), holdout 80% (12/15, cold), p50 1.2s / p95 2.0s, ~0.87 Apollo credits plus
+  ~$0.00005 of Claude per lead. (An earlier draft quoted ~2¢ per lead, which relied on a placeholder Apollo price;
+  cost is now stated in credits, which readers convert with their own plan's price.)
 - **Re-read the claims before shipping.** Three were wrong or too strong and were rewritten: "no server of its own"
   (it runs on your Vercel), "refuses to start" (configs load on first request), and "Greenware can't work without
   Clay" (it's built around Clay but accepts any webhook that answers, as its own example shows).

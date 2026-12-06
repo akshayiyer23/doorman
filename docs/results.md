@@ -18,8 +18,8 @@ stay in the gitignored `data/` folder._
 | p95 submit → decision | 2.0s | 1.4s † | – |
 | Slowest lead | 2.0s | 1.5s † | – |
 | Decided in under 10s | 30/30 | 30/30 | – |
-| Cost per lead | $0.0217 | $0.000048 † | – |
 | Apollo credits per lead | 0.87 | 0.00 † | – |
+| Claude cost per lead | $0.000052 | $0.000048 † | – |
 | Fell back to okay (no data / timeout) | 0 | 0 | – |
 | Run type | cold | cached rerun | – |
 
@@ -43,7 +43,9 @@ stay in the gitignored `data/` folder._
 - **One person labeled them**, against the fictional Tallyline ICP.
 - **The "after tuning" column is optimistic:** `icp.yaml` was tuned on these same leads. The first-run column is the honest number.
 - **Cold vs. cached:** the first run paid for real Apollo lookups, so its timings include them. Reruns reuse the cache (free and faster), so their timings aren't cold-start numbers.
-- **Cost** = Apollo credits × `pricing.apollo_credit_usd` + Claude Haiku tokens, as recorded per lead.
+- **Cost** is shown as **Apollo credits per lead** plus **Claude dollars per lead**, because the dollar value of a
+  credit depends on your Apollo plan. To convert: credits per lead × your price per credit (your plan's monthly
+  price ÷ its monthly credits), plus the Claude cost.
 
 ## Holdout: 15 leads the rules were never tuned on
 
@@ -66,8 +68,8 @@ This is the number to trust: unlike the tuned column above, nothing was adjusted
 | p95 submit → decision | 2.0s |
 | Slowest lead | 2.0s |
 | Decided in under 10s | 15/15 |
-| Cost per lead | $0.0217 |
 | Apollo credits per lead | 0.87 |
+| Claude cost per lead | $0.000055 |
 | Fell back to okay (no data / timeout) | 0 |
 | Run type | cold |
 

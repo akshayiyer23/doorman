@@ -1,198 +1,313 @@
-# Doorman
+<div align="center">
 
-**Decide what every demo-form lead sees next, in about a second, on the form you already have.**
+<img src="docs/assets/badge.svg" alt="Doorman · Inbound lead routing for B2B demo forms" height="28">
 
-> **73% baseline → 90% tuned → 80% on a holdout set · ~1.2s decisions · ~2¢ per lead**
-> <sub>Accuracy vs. hand labels on real leads. Speed is submit → decision, measured from the browser's side. Cost assumes $0.025 per Apollo credit; set yours in `icp.yaml`. [How we measured it ↓](#how-we-measured-it)</sub>
+<h1>Every demo request gets the right next step in about a second, on the form you already have.</h1>
 
-Inspired by [Greenware](https://github.com/eliasstravik/greenware) (MIT). Doorman does the scoring itself, so you
-don't need Clay. It's a separate codebase written from scratch, borrowing ideas, not code.
+<p>Doorman enriches each lead with Apollo and scores it against your ICP, written in one YAML file.<br>
+Then it shows a booking calendar, a thank-you with follow-ups, or a polite redirect, while the visitor is still on the page.</p>
 
-<!-- Screenshot or GIF of the demo: add docs/assets/demo.gif and uncomment.
-![Doorman routing a demo request](docs/assets/demo.gif) -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-light.svg">
+  <img src="docs/assets/hero-light.svg" alt="1. A visitor submits your form. 2. Doorman enriches the lead with Apollo and scores it 0 to 100 against your ICP. 3. The result appears in place of the form: a calendar for great fits, a thank-you for okay fits, a redirect for bad fits." width="100%">
+</picture>
 
----
+<br><br>
 
-## What it does
+<img src="docs/assets/demo.gif" alt="Demo: clicking the 'Great fit' sample lead on the Tallyline demo form replaces the form with a booking calendar" width="420">
 
-Someone fills in your "Book a demo" form. Before the page even changes, Doorman:
+<br><br>
 
-1. **Enriches** the lead with Apollo: title, seniority, company size, industry, funding. It's cached, so the same
-   person is never paid for twice.
-2. **Scores** them 0–100 against your ideal customer profile, written as rules in one YAML file, plus a few hard
-   rules ("individual contributors are never a great fit").
-3. **Routes** them to one of three paths, and replaces your form *in place* with the matching action:
+<!-- PLACEHOLDER LOOM_URL: replace "#LOOM_URL" below with your Loom video link -->
+<a href="#LOOM_URL"><img src="docs/assets/btn-watch-demo.svg" alt="Watch the 2-min demo" height="40"></a>
+&nbsp;
+<!-- PLACEHOLDER LIVE_DEMO_URL: replace "#LIVE_DEMO_URL" below with the production demo URL -->
+<a href="#LIVE_DEMO_URL"><img src="docs/assets/btn-live-demo.svg" alt="Try the live demo" height="40"></a>
+&nbsp;
+<a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fakshayiyer23%2Fdoorman&env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,APOLLO_API_KEY&envDescription=Supabase%20for%20lead%20storage%2C%20Apollo%20for%20enrichment.%20Everything%20else%20is%20optional.&envLink=https%3A%2F%2Fgithub.com%2Fakshayiyer23%2Fdoorman%2Fblob%2Fmain%2F.env.example&project-name=doorman"><img src="https://vercel.com/button" alt="Deploy with Vercel" height="40"></a>
 
-| Path | Visitor sees | Your team gets |
-|---|---|---|
-| **Great** | Your booking calendar, prefilled with their name and email | A Slack alert with who they are and a one-line "why" written by Claude |
-| **Okay** | A thank-you message | 3 follow-up email **drafts** in your database (never sent automatically) |
-| **Bad** | A polite redirect to your docs or free trial | Nothing to do |
+<p><sub>✓ Free and open source &nbsp;&nbsp; ✓ Works with your existing form &nbsp;&nbsp; ✓ No Clay required &nbsp;&nbsp; ✓ Measured on real leads</sub></p>
 
-Every lead, score, path, timing, and cost is logged in your own Supabase. Nothing about the score, the reason, or the
-enrichment is ever sent to the browser.
+<sub>Inspired by <a href="https://github.com/eliasstravik/greenware">Greenware</a> (MIT). Doorman does the scoring itself, so you don't need Clay. Written from scratch: ideas borrowed, not code.</sub>
 
-```mermaid
-flowchart LR
-  F["Your form<br/>data-doorman"] -->|submit| D{{Doorman}}
-  D --> E["Enrich<br/>Apollo · cached · daily cap"]
-  E --> S["Score<br/>icp.yaml rules + hard caps"]
-  S -->|"≥ 70"| G["Great<br/>calendar in place<br/>+ Slack alert"]
-  S -->|"40–69"| O["Okay<br/>thank-you<br/>+ 3 follow-up drafts"]
-  S -->|"< 40 or personal email"| B["Bad<br/>polite redirect"]
-  O -. "weekly CSV" .-> C["Clay table<br/>funding · hiring · new leaders<br/>headcount · data stack"]
-  C -. "ranked CSV" .-> R["clay:import → clay:digest<br/>Slack: top 5 okay leads this week"]
-```
-
-**The weekly Clay loop (optional, no Clay webhooks needed):** okay leads go out as a CSV to a Clay table that looks for
-buying signals. The ranking comes back, and Slack gets the five okay leads most worth a rep's time this week.
-[Guide → docs/clay-signals.md](docs/clay-signals.md)
+</div>
 
 ---
 
-## How it compares
+## Measured, not claimed
 
-| | **Doorman** | Static thank-you page | Form-builder rules | Clay-only routers, e.g. [Greenware](https://github.com/eliasstravik/greenware) | Custom backend |
-|---|---|---|---|---|---|
-| Free & open source | ✅ MIT | ✅ | Depends on plan | ✅ MIT | You own it |
-| Keeps your existing form | ✅ one attribute + script tag | ✅ | ❌ rebuild it in the builder | ✅ | ✅ |
-| Works without Clay | ✅ Apollo built in | ✅ | ✅ | ⚠️ built around Clay (any webhook that answers works) | ✅ |
-| Built-in ICP scoring | ✅ one YAML file | ❌ | ⚠️ only on what the visitor typed | You build it in Clay | You build it |
-| Measured accuracy | ✅ [published](docs/results.md), with a holdout set | ❌ | ❌ | Not published | You'd need an eval |
-| Different action per lead | ✅ calendar, message, redirect, reject | ❌ same page for everyone | ✅ | ✅ | ✅ |
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/results-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/results-light.svg">
+  <img src="docs/assets/results-light.svg" alt="Accuracy against hand labels: baseline 73 percent, tuned 90 percent on the same leads (optimistic), holdout 80 percent on new leads with the rules frozen" width="640">
+</picture>
+</div>
+
+<table>
+  <tr>
+    <td align="center" width="33%"><h3>~1.2s</h3>median time from submit to decision<br><sub>p95 2.0s, measured from the browser</sub></td>
+    <td align="center" width="33%"><h3>80%</h3>accuracy on a holdout set<br><sub>15 new leads, rules frozen</sub></td>
+    <td align="center" width="33%"><h3>~0.87 credits</h3>Apollo per lead, plus ~$0.00005 of Claude<br><sub>× your price per Apollo credit = dollars</sub></td>
+  </tr>
+</table>
+
+**Turning credits into dollars:** your price per credit is your Apollo plan's monthly price divided by its monthly
+credits. Multiply by 0.87, then add the Claude cost. Repeat visitors (cached for 90 days), personal emails, and demo
+sample leads use no credits, and a daily limit caps the worst case. How the numbers were measured:
+**[docs/results.md](docs/results.md)**.
+
+---
+
+## Give every lead the right next step before they leave
+
+A "thanks, we'll be in touch" page treats your best-fit buyer and a student doing homework the same way. The buyer
+waits a day for an email, the student gets one too, and sales sorts it out by hand. Doorman decides while they're
+still on the page: buyers book a call on the spot, maybes get a warm thank-you and drafted follow-ups, and people who
+were never a fit go somewhere useful.
+
+| | **Doorman** | Static thank-you page | Form-builder rules | Clay-only router, e.g. [Greenware](https://github.com/eliasstravik/greenware) | Custom backend |
+|---|:---:|:---:|:---:|:---:|:---:|
+| Free & open source | ✅ | ✅ | Depends on plan | ✅ | You own it |
+| Keeps your existing form | ✅ | ✅ | ❌ rebuild it | ✅ | ✅ |
+| Works without Clay | ✅ | ✅ | ✅ | ⚠️ built around Clay | ✅ |
+| ICP scoring built in | ✅ one YAML file | ❌ | ⚠️ typed answers only | In your Clay table | You build it |
+| Measured accuracy | ✅ [published](docs/results.md) | ❌ | ❌ | Not published | You'd build an eval |
+| Different action per lead | ✅ 4 actions | ❌ | ✅ | ✅ | ✅ |
 | Booking calendar in place | ✅ | ❌ | Varies | ✅ | You build it |
 | Slack alert for great fits | ✅ | ❌ | Via integrations | Via Clay | You build it |
-| Follow-up drafts | ✅ drafts only, never sent | ❌ | ❌ | Via Clay | You build it |
-| Signal re-ranking of okay leads | ✅ weekly Clay CSV loop | ❌ | ❌ | Possible in Clay | You build it |
-| Spend limits + enrichment cache | ✅ daily cap, 90-day cache | n/a | n/a | Clay credits (the same author's [Stockpile](https://github.com/eliasstravik/stockpile) adds a cache) | You build it |
-| Tally / Typeform | ⚠️ Tally yes, Typeform designed but not built | n/a | ✅ | ✅ both | You build it |
+| Follow-up drafts (never auto-sent) | ✅ | ❌ | ❌ | Via Clay | You build it |
+| Weekly signal re-rank of okay leads | ✅ Clay CSV loop | ❌ | ❌ | Possible in Clay | You build it |
+| Spend limit + enrichment cache | ✅ | n/a | n/a | Clay credits | You build it |
+| Tally / Typeform | ⚠️ Tally beta, no Typeform | n/a | ✅ | ✅ both | You build it |
 
-**Where Greenware is the better pick:** you already run enrichment and routing logic in Clay and want it all to stay
-there; you need **Typeform** today; or you want provider webhooks verified server-side rather than Doorman's
+**Where Greenware is the better pick:** your enrichment and routing logic already live in Clay and should stay there;
+you need **Typeform** today; or you want form-provider webhooks verified on the server rather than Doorman's
 client-side Tally path.
+
+### ⚡ Decide in about a second
+
+The form submits, Doorman looks the person up in Apollo (cached by email, with a 3-second limit), scores them, and
+swaps your form for the result in place. The median is 1.2 seconds. If Apollo is slow or down, the lead still gets an
+answer: it lands on "okay" and is logged, never lost.
+
+### 🎯 Your ICP in one YAML file
+
+Company size bands, target industries, seniority, funding, thresholds, and hard rules like "individual contributors
+are never a great fit" all live in [`icp.yaml`](icp.yaml). A broken config won't load, and the error names the line to
+fix. Different forms can use different ICPs via [`forms.yaml`](forms.yaml).
+
+### 📈 Weekly Clay signal re-rank
+
+"Okay" doesn't mean "ignore". Once a week, `npm run clay:export` sends okay leads to a Clay table that checks for
+recent funding, data hiring, new data leaders, headcount growth, and a modern data stack. The ranked CSV comes back
+with `clay:import`, and `clay:digest` posts the five worth working this week to Slack. It's CSV only, so it works on
+any Clay plan. [Build guide →](docs/clay-signals.md)
 
 ---
 
 ## Route your first form in 20 minutes
 
-**1. Deploy and create the database** (~10 min)
+<table>
+  <tr>
+    <td valign="top" width="33%">
+      <h3>1️⃣ Deploy</h3>
+      Click <b>Deploy with Vercel</b> above and add your Supabase and Apollo keys. Then, in the Supabase SQL editor,
+      run each file in <a href="supabase/migrations"><code>supabase/migrations/</code></a> in order.
+      <br><br><sub>~10 min</sub>
+    </td>
+    <td valign="top" width="33%">
+      <h3>2️⃣ Set your ICP</h3>
+      Edit <a href="icp.yaml"><code>icp.yaml</code></a>: who counts as great, okay, and bad, plus what each path
+      shows (calendar, message, redirect, or reject).
+      <br><br><sub>~5 min</sub>
+    </td>
+    <td valign="top" width="33%">
+      <h3>3️⃣ Attach your form</h3>
+      Add <code>data-doorman</code> to your <code>&lt;form&gt;</code> and one script tag:
+      <code>&lt;script src="https://YOUR-DOORMAN/embed.js" async&gt;</code>. Common field names are recognized
+      automatically.
+      <br><br><sub>~5 min</sub>
+    </td>
+  </tr>
+</table>
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fakshayiyer23%2Fdoorman&env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,APOLLO_API_KEY&envDescription=Supabase%20for%20lead%20storage%2C%20Apollo%20for%20enrichment.%20Everything%20else%20is%20optional.&envLink=https%3A%2F%2Fgithub.com%2Fakshayiyer23%2Fdoorman%2Fblob%2Fmain%2F.env.example&project-name=doorman)
+```html
+<form data-doorman="pricing-page" data-doorman-map-company="org">
+  <input name="work_email" type="email"> <input name="org"> ...your existing fields...
+</form>
+<script src="https://YOUR-DOORMAN.vercel.app/embed.js" async></script>
+```
 
-Then in Supabase, open **SQL Editor** and run each file in [`supabase/migrations/`](supabase/migrations) in order
-(`0001` → `0007`).
+To test without spending credits, use a sample lead: `maya@`, `theo@`, or `rosa@samples.tallyline.example` (great,
+okay, bad). A complete unstyled page is in [`examples/plain-html/`](examples/plain-html).
+
+<details>
+<summary><b>Environment variables</b></summary>
 
 | Variable | Needed? | What it's for |
 |---|---|---|
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | **Required** | Lead log, enrichment cache, spend limit |
 | `APOLLO_API_KEY` | **Required** for enrichment | Without it, every lead falls back to "okay" |
-| `ANTHROPIC_API_KEY` | Optional | One-line "why" notes (Claude Haiku). Without it, a template sentence is used |
-| `SLACK_WEBHOOK_URL` | Optional | Great-fit alerts and the weekly digest |
+| `ANTHROPIC_API_KEY` | Optional | One-line "why" notes (Claude Haiku); a template sentence is used without it |
+| `SLACK_WEBHOOK_URL` | Optional | Great-fit alerts and the weekly digest. `DOORMAN_SLACK_MUTE=1` silences all posts |
 | `NEXT_PUBLIC_CAL_LINK` | Optional | Your Cal.com `username/event` for the great-fit calendar |
 | `DOORMAN_ALLOWED_ORIGINS` | For other sites | Comma-separated sites allowed to embed Doorman |
 | `DOORMAN_SIGNING_SECRET`, `CLAY_WEBHOOK_URL`, `CLAY_WEBHOOK_AUTH` | Real-time Clay mode only | See [docs/clay-setup.md](docs/clay-setup.md) |
-| `DOORMAN_EVAL_SECRET` | For the eval | Lets `scripts/eval.ts` mark eval leads |
+| `DOORMAN_EVAL_SECRET` | For the eval | Lets `scripts/eval.ts` mark its test leads |
 
-All variables, with notes: [`.env.example`](.env.example).
-
-**2. Describe your ideal customer** (~5 min)
-
-Edit [`icp.yaml`](icp.yaml): company size bands, target industries, seniority points, funding stages, thresholds, and
-what each path shows. Doorman won't load a config whose weights don't add up to 100 or that has a misspelled rule,
-and the error names the line to fix. Several forms can each use their own ICP via [`forms.yaml`](forms.yaml).
-
-**3. Connect your form** (~5 min)
-
-```html
-<form data-doorman="pricing-page">
-  <input name="work_email" type="email">  <!-- common names are recognized automatically -->
-  <input name="company">
-  ...your existing fields...
-</form>
-<script src="https://YOUR-DOORMAN.vercel.app/embed.js" async></script>
-```
-
-Odd field names? Map them on the form, e.g. `data-doorman-map-company="org"`, or put `data-doorman-field="email"` on
-an input. Want your own UI? Add `data-doorman-ui="none"` and listen for `doorman:decided`. A complete unstyled example
-is in [`examples/plain-html/`](examples/plain-html). For Tally, see [docs/form-providers.md](docs/form-providers.md).
-
-To try it without spending credits, use the built-in sample leads (`maya@`, `theo@`, `rosa@samples.tallyline.example`
-for great, okay, and bad) or the "Try a sample lead" buttons on the demo page.
+Full list with notes: [`.env.example`](.env.example).
+</details>
 
 ---
 
-## How we measured it
+## Choose how to get started
 
-Full numbers and method: **[docs/results.md](docs/results.md)**.
+<table>
+  <tr>
+    <td valign="top" width="50%">
+      <h3>Self-serve</h3>
+      <b>Free</b>, MIT licensed, runs on your own Vercel and Supabase.
+      <ul>
+        <li>Any HTML form, by attribute, with odd field names mapped</li>
+        <li>Tally <i>(beta: pending a live test)</i></li>
+        <li>Headless mode: <code>doorman:decided</code> events for your own UI</li>
+        <li>Several forms per deployment, each with its own ICP</li>
+        <li>4 actions per path: calendar, message, redirect, reject</li>
+        <li>Daily spend limit and a 90-day enrichment cache</li>
+        <li>Slack alerts for great fits; follow-up drafts for okay fits</li>
+        <li>Weekly Clay signal re-rank (CSV, any Clay plan)</li>
+        <li>Eval harness with a holdout set, to measure your own ICP</li>
+      </ul>
+      <a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fakshayiyer23%2Fdoorman&env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,APOLLO_API_KEY&envDescription=Supabase%20for%20lead%20storage%2C%20Apollo%20for%20enrichment.%20Everything%20else%20is%20optional.&envLink=https%3A%2F%2Fgithub.com%2Fakshayiyer23%2Fdoorman%2Fblob%2Fmain%2F.env.example&project-name=doorman"><img src="https://vercel.com/button" alt="Deploy with Vercel" height="32"></a>
+    </td>
+    <td valign="top" width="50%">
+      <h3>Done-with-you</h3>
+      <b>Let's talk.</b> I set it up with you and prove it on your data.
+      <ul>
+        <li>Setup on your stack: your site, forms, and Vercel</li>
+        <li>Your ICP written down, then tested on your real leads</li>
+        <li>The weekly Clay signal re-rank, built in your workspace</li>
+        <li>Slack and CRM wiring</li>
+        <li>An accuracy report on your own data, holdout included</li>
+      </ul>
+      <!-- PLACEHOLDER BOOKING_URL: replace "#BOOKING_URL" below with your consulting calendar link (not the demo's test event) -->
+      <a href="#BOOKING_URL"><img src="docs/assets/btn-book-call.svg" alt="Book a call" height="40"></a>
+    </td>
+  </tr>
+</table>
 
-- **Labels first.** 30 real leads were labeled *great / okay / bad* by hand from a written ICP description, before
-  Doorman saw them. Doorman then ran each one through a deployed preview, like a real visitor.
-- **Baseline (73%, 22/30)** was the first, untouched run. Every miss was one step too generous: an okay lead promoted
-  to great, or a bad lead kept at okay.
-- **Tuned (90%, 27/30)** came from three general rules (a company-size cap, a software-industry gate, a local-business
-  rule), with no per-lead exceptions. This number is optimistic, because it was tuned on the same 30 leads.
-- **Holdout (80%, 12/15)** used 15 new leads, labeled independently and run once with the rules frozen. **That's the
-  number to trust.**
-- **Speed and cost** are from cold runs (real Apollo lookups, nothing cached): p50 1.2s, p95 2.0s, 0.87 Apollo credits
-  plus about $0.00006 of Claude per lead.
-- **Limitations:** small samples (one lead is 3–7 points), one person labeled them, and Apollo sometimes describes a
-  company wrong, which no rule can fix (see below). Per-lead details stay in a gitignored folder, because the leads are
-  real people.
+---
+
+## How it's measured
+
+- **30 real leads, labeled by hand first.** Each was labeled great, okay, or bad from a written ICP description
+  before Doorman saw it, then submitted to a deployed preview like a real visitor.
+- **Buckets with traps.** 10 great, 10 okay, and 10 bad, including personal emails, tiny local businesses, and
+  senior-sounding titles at the wrong companies, so a scorer can't pass by being generous.
+- **A frozen-rules holdout.** The 73% baseline was tuned to 90% with three general rules, which is optimistic because
+  it's the same leads. Then 15 new leads were run once with the rules frozen: **80%. That's the number to trust.**
+- **Limitations.** The samples are small (one lead is 3–7 points), one person labeled them, and Apollo sometimes
+  describes a company wrong. Per-lead details stay private because the leads are real people.
+
+Method, confusion matrices, and every miss by cause: **[docs/results.md](docs/results.md)**.
 
 ---
 
 ## FAQ
 
-**Do I have to replace my form?**
-No. Add `data-doorman` to the form you have and include one script tag. Your fields, styling, and validation stay;
-Doorman swaps in the result after submit.
+<details>
+<summary><b>Do I have to replace my form?</b></summary>
 
-**Do I need Clay?**
-No. Doorman enriches with Apollo and scores leads itself. Clay is optional in two ways: a weekly CSV re-rank of okay
-leads that works on any Clay plan, and a real-time mode that needs a Clay plan with the Webhook source and HTTP API
+No. Add `data-doorman` to the form you have and include one script tag. Your fields, styling, and validation stay the
+same; after submit, Doorman swaps in the result where the form was. Unusual field names can be mapped with
+attributes, or you can render your own UI from browser events.
+</details>
+
+<details>
+<summary><b>Do I need Clay?</b></summary>
+
+No. Doorman enriches with Apollo and scores leads itself. Clay is optional in two ways: the weekly CSV re-rank of okay
+leads, which works on any Clay plan, and a real-time mode, which needs a Clay plan with the Webhook source and HTTP API
 column.
+</details>
 
-**What does it cost per lead?**
-About 2¢ in our eval: at most 1 Apollo credit (0.87 on average) at whatever your credit costs, plus about $0.00006 of
-Claude Haiku for the one-line note on great and okay leads. Personal emails, repeat visitors (cached for 90 days), and
-demo sample leads cost nothing. A daily limit (20 lookups by default) caps the worst case.
+<details>
+<summary><b>What does it cost per lead?</b></summary>
 
-**Does it store leads?**
-Yes, in **your** Supabase project: what the visitor typed, the enrichment (cached by email), score, path, timings,
-cost, and the follow-up drafts. There's no Doorman cloud: it runs on your Vercel and your Supabase. The only outside
-calls are the enrichment lookup, the optional Claude note, and your Slack.
+In the eval, about **0.87 Apollo credits plus ~$0.00005 of Claude** per lead. For dollars, multiply the credits by
+your price per Apollo credit (your plan's monthly price ÷ its monthly credits). Doorman never spends more than 1
+credit per lead, and leads with a personal email, repeat visitors (cached for 90 days), and demo sample leads cost
+nothing. A daily limit (20 lookups by default) caps the worst case.
+</details>
 
-**Is it safe to put on a public site?**
-That's the design goal:
-- The browser only receives the action to show. Scores, reasons, and enrichment for real emails never leave the server.
-- The daily spend limit and the cache bound what a bot can cost you, and a honeypot field drops obvious bots.
-- Only sites you list can call the API.
-- Sample leads never touch Apollo or Slack.
-- Everything a visitor types is escaped before it reaches Slack.
-- Real-time Clay callbacks are signed, expiring, and single-use.
+<details>
+<summary><b>Does it store leads, and where?</b></summary>
+
+Yes, in **your** Supabase project: what the visitor typed, the enrichment (cached by email), the score, path, timings,
+and cost, plus the follow-up drafts. There's no Doorman cloud: it runs on your Vercel and your Supabase. The only
+outside calls are the Apollo lookup, the optional Claude note, and your Slack.
+</details>
+
+<details>
+<summary><b>Is the public demo safe to leave up?</b></summary>
+
+That's the design goal.
+- The browser only ever receives the action to show. Scores, reasons, and enrichment for real emails stay on the
+  server.
+- The demo's sample leads carry built-in fake data, so they never call Apollo or post to Slack.
+- A daily spend limit and the cache cap what a bot can cost you, and a honeypot field drops obvious bots.
+- Only sites you list can call the API, and everything a visitor types is escaped before it reaches Slack.
+</details>
+
+<details>
+<summary><b>Can one deployment route several forms?</b></summary>
+
+Yes. Each form names itself (`data-doorman="pricing-page"`), and [`forms.yaml`](forms.yaml) maps form names to ICP
+files. Forms that aren't listed use the default. Each form's Clay timeout and actions come from its own file.
+</details>
+
+<details>
+<summary><b>What happens if Apollo is slow or down?</b></summary>
+
+The visitor still gets an answer. Doorman waits at most 3 seconds for Apollo; after that, or on any error, the lead
+goes to "okay" with the reason logged (for example `apollo_timeout`), gets the thank-you screen and follow-up drafts,
+and stays in your database. The same happens when the daily spend limit is reached.
+</details>
 
 ---
 
 ## Limitations and v2
 
-- **Apollo label errors.** Apollo sometimes describes a company wrong (wrong industry, odd headcount). In the eval, one
-  lead looked like a perfect account in Apollo's data but wasn't. **v2:** a cheap Claude Haiku check that classifies
-  the company's industry from its website and overrides Apollo when they disagree.
-- **Typeform** is designed but not built (it needs a webhook flow; see [docs/form-providers.md](docs/form-providers.md)).
+- **v2 headline: fix Apollo's industry label errors.** Apollo sometimes files a company under the wrong industry,
+  and in the eval one lead looked like a perfect account in Apollo's data but wasn't. The plan is a cheap Claude
+  Haiku check that classifies the company's industry from its website and overrides Apollo when they disagree.
+- **Typeform** is designed but not built; it needs a webhook flow ([docs/form-providers.md](docs/form-providers.md)).
   **Tally** support is built and unit-tested, but not yet tested against a live Tally form.
-- **Real-time Clay mode** needs a Clay plan with the Webhook source and HTTP API column. It's built and tested against
-  a local stand-in (`scripts/fake-clay.ts`), but not yet against a real Clay table.
+- **Real-time Clay mode** needs a Clay plan with the Webhook source and HTTP API column. It's built and tested against a
+  local stand-in (`scripts/fake-clay.ts`), but not yet against a real Clay table.
 - **One industry rule cost great leads.** "Only software companies can be great" blocked two real data buyers at
   non-software companies across the two eval sets. That's recorded, not tuned away, because fixing it honestly needs a
-  fresh holdout set.
+  fresh holdout.
 
----
-
-## Docs
-
-[Results](docs/results.md) · [Weekly Clay re-rank](docs/clay-signals.md) · [Real-time Clay mode](docs/clay-setup.md) ·
+Docs: [Results](docs/results.md) · [Weekly Clay re-rank](docs/clay-signals.md) · [Real-time Clay mode](docs/clay-setup.md) ·
 [Tally & Typeform](docs/form-providers.md) · [Build log: what broke and how it was fixed](docs/build-log.md)
 
 ---
 
-Built by **Akshay Iyer** · [LinkedIn](https://www.linkedin.com/in/akshay-iyer-ab64ba259/) · [MIT License](LICENSE)
+<div align="center">
+
+<h2>Give your next demo request the right next step.</h2>
+
+<a href="#LOOM_URL"><img src="docs/assets/btn-watch-demo.svg" alt="Watch the 2-min demo" height="40"></a>
+&nbsp;
+<a href="#LIVE_DEMO_URL"><img src="docs/assets/btn-live-demo.svg" alt="Try the live demo" height="40"></a>
+&nbsp;
+<a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fakshayiyer23%2Fdoorman&env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,APOLLO_API_KEY&envDescription=Supabase%20for%20lead%20storage%2C%20Apollo%20for%20enrichment.%20Everything%20else%20is%20optional.&envLink=https%3A%2F%2Fgithub.com%2Fakshayiyer23%2Fdoorman%2Fblob%2Fmain%2F.env.example&project-name=doorman"><img src="https://vercel.com/button" alt="Deploy with Vercel" height="40"></a>
+
+<p><sub>✓ Free and open source &nbsp;&nbsp; ✓ Works with your existing form &nbsp;&nbsp; ✓ No Clay required &nbsp;&nbsp; ✓ Measured on real leads</sub></p>
+
+<sub>Built by <b>Akshay Iyer</b> · <a href="https://www.linkedin.com/in/akshay-iyer-ab64ba259/">LinkedIn</a> · Inspired by <a href="https://github.com/eliasstravik/greenware">Greenware</a> by Elias Stråvik (MIT) · <a href="LICENSE">MIT License</a></sub>
+
+</div>

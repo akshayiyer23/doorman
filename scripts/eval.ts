@@ -65,6 +65,8 @@ type Run = {
   // "tuning": leads icp.yaml may be tuned on. "holdout": leads it must never be tuned on.
   set?: "tuning" | "holdout";
   icpYamlSha: string;
+  // pricing.apollo_credit_usd when the run was recorded (older runs: the then-current 0.025).
+  apolloCreditUsd?: number;
   results: LeadResult[];
 };
 
@@ -192,7 +194,10 @@ async function readBack(results: LeadResult[]): Promise<void> {
 
 export type Metrics = ReturnType<typeof computeMetrics>;
 
-export function computeMetrics(results: LeadResult[]) {
+// Dollar cost depends on each team's Apollo plan, so it's reported as credits
+// plus the Claude dollars; apolloCreditUsd (the price the run was costed at)
+// separates the two.
+export function computeMetrics(results: LeadResult[], apolloCreditUsd = 0.025) {
   const n = results.length;
   const ok = results.filter((r) => !r.error);
   const correct = results.filter((r) => r.correct).length;
@@ -227,6 +232,7 @@ export function computeMetrics(results: LeadResult[]) {
     under10s: client.filter((ms) => ms < 10_000).length,
     p50ServerMs: percentile(ok.map((r) => r.serverMs ?? NaN).filter(Number.isFinite), 50),
     costPerLeadUsd: ok.length ? totalCost / ok.length : NaN,
+    claudeCostPerLeadUsd: ok.length ? Math.max(0, totalCost - totalCreditsOf(ok) * apolloCreditUsd) / ok.length : NaN,
     totalCostUsd: totalCost,
     creditsPerLead: ok.length ? totalCredits / ok.length : NaN,
     totalCredits,
@@ -236,6 +242,10 @@ export function computeMetrics(results: LeadResult[]) {
     // "cold" = enrichment actually came from the provider; cached reruns are far faster and free.
     runType: enriched.length === 0 ? "no enrichment" : cacheHits === 0 ? "cold" : apolloCalls === 0 ? "cached rerun" : "mixed",
   };
+}
+
+function totalCreditsOf(results: LeadResult[]): number {
+  return results.reduce((s, r) => s + (r.credits ?? 0), 0);
 }
 
 // Why did a lead land on the wrong path? Categories only, never who.
@@ -264,8 +274,8 @@ function metricRows(m: Metrics): Array<[string, string]> {
     ["p95 submit → decision", secs(m.p95ClientMs)],
     ["Slowest lead", secs(m.maxClientMs)],
     ["Decided in under 10s", `${m.under10s}/${m.n - m.errors}`],
-    ["Cost per lead", usd(m.costPerLeadUsd)],
     ["Apollo credits per lead", Number.isFinite(m.creditsPerLead) ? m.creditsPerLead.toFixed(2) : "–"],
+    ["Claude cost per lead", usd(m.claudeCostPerLeadUsd)],
     ["Fell back to okay (no data / timeout)", `${m.fallbacks}`],
     ["Run type", m.runType],
   ];
@@ -293,7 +303,7 @@ function mismatchSummary(results: LeadResult[]): string {
 // run counts: rerunning a holdout after seeing its result turns it into tuning data.
 function renderHoldout(holdout: Run[], tunedSha: string, baseline: Metrics, tuned: Metrics): string {
   const first = holdout[0];
-  const m = computeMetrics(first.results);
+  const m = computeMetrics(first.results, first.apolloCreditUsd);
   const sameRules = first.icpYamlSha === tunedSha;
   return `
 ## Holdout: ${m.n} leads the rules were never tuned on
@@ -318,8 +328,8 @@ ${mismatchSummary(first.results)}
 export function renderResults(runs: Run[], holdout: Run[] = []): string {
   const first = runs[0];
   const latest = runs[runs.length - 1];
-  const mFirst = computeMetrics(first.results);
-  const mLatest = computeMetrics(latest.results);
+  const mFirst = computeMetrics(first.results, first.apolloCreditUsd);
+  const mLatest = computeMetrics(latest.results, latest.apolloCreditUsd);
   const tuned = runs.length > 1 && first.icpYamlSha !== latest.icpYamlSha;
   const clay = "not measured: needs a Clay plan with Webhook + HTTP API";
 
@@ -330,7 +340,7 @@ export function renderResults(runs: Run[], holdout: Run[] = []): string {
   // A cached rerun is faster and nearly free because of the cache, not the tuning.
   // Flag its speed/cost cells so nobody credits icp.yaml for them.
   const cachedVsCold = tuned && mFirst.runType === "cold" && mLatest.runType !== "cold";
-  const SPEED_COST = new Set(["p50 submit → decision", "p95 submit → decision", "Slowest lead", "Cost per lead", "Apollo credits per lead"]);
+  const SPEED_COST = new Set(["p50 submit → decision", "p95 submit → decision", "Slowest lead", "Apollo credits per lead", "Claude cost per lead"]);
   const rowsLatest = metricRows(tuned ? mLatest : mFirst).map(([k, v]) => [k, cachedVsCold && SPEED_COST.has(k) ? `${v} †` : v]);
   const table = rowsFirst
     .map(([name, a], i) => (tuned ? `| ${name} | ${a} | ${rowsLatest[i][1]} | ${i === 0 ? clay : "–"} |` : `| ${name} | ${a} | ${i === 0 ? clay : "–"} |`))
@@ -362,12 +372,14 @@ ${mismatchSummary(shown.results)}
 ${tuned ? "- **The \"after tuning\" column is optimistic:** `icp.yaml` was tuned on these same leads. The first-run column is the honest number.\n" : ""}- **Cold vs. cached:** ${mFirst.runType === "cold"
     ? "the first run paid for real Apollo lookups, so its timings include them. Reruns reuse the cache (free and faster), so their timings aren't cold-start numbers."
     : `the first run was "${mFirst.runType}": some or all enrichment came from the cache, so its timings are faster than a brand-new visitor would see.`}
-- **Cost** = Apollo credits × \`pricing.apollo_credit_usd\` + Claude Haiku tokens, as recorded per lead.
+- **Cost** is shown as **Apollo credits per lead** plus **Claude dollars per lead**, because the dollar value of a
+  credit depends on your Apollo plan. To convert: credits per lead × your price per credit (your plan's monthly
+  price ÷ its monthly credits), plus the Claude cost.
 ${holdout.length ? renderHoldout(holdout, latest.icpYamlSha, mFirst, mLatest) : ""}`;
 }
 
 function renderDetail(run: Run): string {
-  const m = computeMetrics(run.results);
+  const m = computeMetrics(run.results, run.apolloCreditUsd);
   const lines = run.results.map((r) =>
     `| ${r.row} | ${r.domain} | ${r.label} | ${r.predicted ?? "ERROR"} | ${r.correct ? "✓" : "✗"} | ${r.score ?? "–"} | ${secs(r.clientMs)} | ${r.enrichmentSource ?? "–"} | ${r.fallbackReason ?? r.cappedBy ?? ""} | ${usd(r.costUsd ?? NaN)} | ${(r.error ?? r.reason ?? "").replace(/\|/g, "/")} |`,
   );
@@ -401,6 +413,7 @@ async function main() {
     file,
     set,
     icpYamlSha: decisionRulesSha(readFileSync("icp.yaml", "utf8")),
+    apolloCreditUsd: parseConfig(readFileSync("icp.yaml", "utf8")).pricing.apollo_credit_usd,
     results: [],
   };
 
@@ -433,7 +446,7 @@ async function main() {
   const holdoutRuns = all.filter((r) => r.set === "holdout" && r.file === (set === "holdout" ? file : r.file));
   if (tuningRuns.length) writeFileSync(arg("out", "docs/results.md")!, renderResults(tuningRuns, holdoutRuns));
 
-  const m = computeMetrics(run.results);
+  const m = computeMetrics(run.results, run.apolloCreditUsd);
   console.log(`\n${metricRows(m).map(([k, v]) => `${k.padEnd(40)} ${v}`).join("\n")}`);
   console.log(`\nPer-lead detail: ${dir}/${stamp}.md (private)\nSummary:         ${arg("out", "docs/results.md")}`);
 }
