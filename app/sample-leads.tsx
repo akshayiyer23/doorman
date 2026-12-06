@@ -22,7 +22,7 @@ export function SampleLeads({ formId, samples }: { formId: string; samples: Samp
   }
 
   return (
-    <div className="mt-8 border-t border-cream/10 pt-6">
+    <div className="mt-4 border-t border-cream/10 pt-3">
       <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-cream/50">Try a sample lead · no typing, no real data</p>
       <div className="mt-3 grid grid-cols-3 gap-2">
         {samples.map((sample) => (
