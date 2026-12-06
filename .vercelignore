@@ -1,0 +1,7 @@
+# Never upload secrets or real lead data to Vercel. (Env vars are set in the Vercel project instead.)
+.env*
+!.env.example
+/data/
+# Local build output and dependencies: Vercel builds and installs fresh.
+/.next/
+/node_modules/

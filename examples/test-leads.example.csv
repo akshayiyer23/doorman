@@ -1,0 +1,10 @@
+name,email,company,role,team_size,need,label
+Ada Example,ada@greatco.example,Greatco,VP of Data,51-200,"Our dashboards disagree on revenue, every week",great
+Ben Example,ben@scaleup.example,Scaleup,Head of Analytics,201-1000,Want one source of truth for metrics,great
+Cara Example,cara@greatco2.example,Greatco Two,Data Analyst,51-200,Exploring BI tools for the team,great
+Dev Example,dev@midco.example,Midco,Engineering Manager,1000+,Looking at options,okay
+Eve Example,eve@unknownco.example,Unknownco,Operations Lead,11-50,"Curious, no rush",okay
+Finn Example,finn@retailco.example,Retailco,Marketing Manager,1000+,Better campaign reporting,okay
+Gus Example,gus.doorman.eval@gmail.com,Example Solo Consulting,Consultant,1-10,Just browsing,bad
+Hana Example,hana.doorman.eval@yahoo.com,Student,Student,1-10,School project,bad
+Ivo Example,ivo@tinyshop.example,Tinyshop,Owner,1-10,Need a simple spreadsheet,bad

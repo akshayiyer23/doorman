@@ -1,0 +1,261 @@
+# Doorman config: everything about WHO counts as a good lead lives in this file.
+# Swap in a different startup's ICP by editing this file only. No code changes.
+
+# Where enrichment data comes from: "apollo" (default) or "clay" (Stage 5).
+enrichment: apollo
+
+limits:
+  # Spend guard: paid enrichment lookups allowed per UTC day (each costs at
+  # most 1 Apollo credit). Once hit, new leads skip enrichment and fall back to
+  # the "okay fit" path. Kept low for a personal project; raise for real traffic.
+  max_enrichments_per_day: 20
+  # If Apollo hasn't answered in this many ms, stop waiting and fall back to "okay fit".
+  apollo_timeout_ms: 3000
+  # If Clay hasn't called back in this many ms, fall back to "okay fit" (Stage 5).
+  clay_timeout_ms: 15000
+  # Re-use a cached enrichment for this many days before paying for a fresh one
+  # (people change jobs, companies raise rounds).
+  cache_days: 90
+
+# Free/personal inboxes. These leads go straight to the "bad fit" path, and no
+# enrichment credits are spent on them.
+personal_email_domains:
+  - gmail.com
+  - googlemail.com
+  - yahoo.com
+  - yahoo.co.uk
+  - ymail.com
+  - outlook.com
+  - hotmail.com
+  - hotmail.co.uk
+  - live.com
+  - msn.com
+  - icloud.com
+  - me.com
+  - mac.com
+  - aol.com
+  - proton.me
+  - protonmail.com
+  - gmx.com
+  - gmx.de
+  - mail.com
+  - yandex.com
+  - zoho.com
+  - fastmail.com
+  - hey.com
+  - qq.com
+  - 163.com
+
+# ---------------------------------------------------------------------------
+# SCORING: who is a good lead? Each signal earns up to `weight` points and the
+# weights add up to 100. `unknown` is what a signal earns when there's no data
+# (so a missing field doesn't sink a lead), `other` when there is data but it
+# isn't on your list. The `unknown` values add up to 40 (the okay threshold): a
+# lead we know nothing about lands in "okay", same as when enrichment fails. Example ICP: Tallyline (fictional) sells to
+# data teams at growing B2B software companies.
+# ---------------------------------------------------------------------------
+thresholds:
+  great: 70 # score >= 70: book a call right away
+  okay: 40  # 40-69: thanks page + follow-up drafts. Below 40: polite redirect.
+
+# Hard rules applied after scoring. A cap can only lower a lead's path, never
+# raise it, and the weights below are untouched. Every condition in `when` must
+# hold. If several caps match, the lowest max_path wins.
+#   seniority: [...]        Apollo seniority (or guessed from the job title)
+#   employees_below: N      fewer than N employees (Apollo, else the form's team size)
+#   employees_above: N      more than N employees
+#   industry_in: [...]      the company's PRIMARY industry is one of these
+#   industry_not_in: [...]  the PRIMARY industry is none of these; a company with
+#                           no known industry also matches (it can't show it's software)
+# A cap never fires on missing seniority or employee data: it needs evidence.
+path_caps:
+  # Individual contributors aren't buyers, however good their company looks.
+  # Apollo's IC levels are senior, entry, and intern. Remove "senior" to let
+  # senior ICs (e.g. "Senior Data Analyst") reach "great".
+  - name: individual contributor
+    when: { seniority: [senior, entry, intern] }
+    max_path: okay
+
+  # Tallyline's sweet spot is 20-1,000 people.
+  - name: company under 20 people
+    when: { employees_below: 20 }
+    max_path: okay
+  - name: company over 1,000 people
+    when: { employees_above: 1000 }
+    max_path: okay
+
+  # Only software companies can be great. Apollo files most SaaS companies under
+  # "information technology & services" (LinkedIn's older taxonomy), so it's on
+  # the list; the newer LinkedIn names are included for when Apollo switches.
+  - name: non-software industry
+    when:
+      industry_not_in:
+        - computer software
+        - information technology & services
+        - internet
+        - software development
+        - it services and it consulting
+        - technology, information and internet
+    max_path: okay
+
+  # Small local businesses have no data team to sell to.
+  - name: local business
+    when:
+      industry_in: [consumer services, restaurants, food & beverages, food and beverage services, construction]
+      employees_below: 50
+    max_path: bad
+
+scoring:
+  company_size: # employees (Apollo), falling back to the form's team size
+    weight: 30
+    unknown: 10
+    bands: # first matching band wins; max: null means "and up"
+      - { min: 50, max: 1000, points: 30 }
+      - { min: 1001, max: 5000, points: 20 }
+      - { min: 11, max: 49, points: 15 }
+      - { min: 5001, max: null, points: 8 }
+      - { min: 0, max: 10, points: 3 }
+
+  industry: # matched against Apollo's industry, industries, and keywords
+    weight: 20
+    unknown: 9
+    other: 4
+    target:
+      - computer software
+      - information technology & services
+      - internet
+      - financial services
+      - marketing & advertising
+      - saas
+      - fintech
+      - analytics
+      - e-commerce
+
+  seniority: # Apollo's seniority, or guessed from the job title
+    weight: 25
+    unknown: 10
+    levels:
+      c_suite: 25
+      founder: 25
+      vp: 25
+      owner: 22
+      head: 22
+      partner: 20
+      director: 20
+      manager: 12
+      senior: 8
+      entry: 3
+      intern: 0
+
+  role: # does the job title sound like a buyer for this product?
+    weight: 10
+    unknown: 5
+    other: 2
+    keywords: [data, analytics, bi, business intelligence, engineering, revops, revenue operations, growth, product]
+
+  funding: # Apollo's latest funding stage
+    weight: 15
+    unknown: 6
+    other: 5
+    stages:
+      seed: 8
+      angel: 5
+      series_a: 15
+      series_b: 15
+      series_c: 12
+      venture_round_not_specified: 10
+      series_d: 8
+      series_e: 6
+      ipo: 5
+
+# ---------------------------------------------------------------------------
+# WHAT HAPPENS NEXT: the action each path triggers in place of the form.
+# Four action types:
+#   embed     a booking calendar (Cal.com) with a headline; falls back to a
+#             message if no calendar link is set
+#   message   a headline and message, optionally with a button
+#   redirect  sends the visitor to `url` (relative URLs resolve against Doorman)
+#   reject    a polite "not a fit" with an off-ramp button, plus an optional
+#             "try your work email" link for personal-email leads
+# ---------------------------------------------------------------------------
+actions:
+  great: # also: a Slack alert to sales
+    type: embed
+    headline: "You're a great fit. Grab a time with our team."
+    message: "Pick a slot below and we'll tailor the demo to what you told us."
+    # Cal.com "username/event". Leave out to use NEXT_PUBLIC_CAL_LINK from the environment.
+    # cal_link: your-name/30min
+  okay: # also: 3 follow-up email drafts saved to the database (never sent automatically)
+    type: message
+    headline: "Thanks, we've got it."
+    message: "Someone from our team will email you within one business day."
+  bad:
+    type: reject
+    headline: "Thanks for your interest!"
+    message: "The fastest way to see Tallyline in action is our free trial and docs."
+    button_label: "Start a free trial"
+    button_url: "/docs" # relative URLs resolve against this Doorman deployment
+    # Shown under the button when the visitor used a personal email, so a real
+    # buyer who typed their gmail by habit can try again with a work email.
+    personal_email_retry: "Using a personal email? Try again with your work email"
+
+# Follow-up drafts for okay-fit leads. Drafts only: nothing is ever sent.
+# Placeholders: {{first_name}} {{company}} {{title}} {{need}} {{sender_name}} {{product_name}}
+followups:
+  writer: template # "template" (free) or "ai" (Claude personalizes each draft, ~$0.0005/lead)
+  sender_name: Akshay
+  product_name: Tallyline
+  # Fills {{need}} when the visitor left "what do you need" blank.
+  need_fallback: getting your metrics into one place
+  emails:
+    - send_after_days: 1
+      subject: "{{product_name}} for {{company}}"
+      body: |
+        Hi {{first_name}},
+
+        Thanks for asking about {{product_name}}. You mentioned {{need}}, which is exactly the
+        kind of problem we help data teams with.
+
+        Would a 20-minute call this week be useful? Happy to show how teams like {{company}} set it up.
+
+        {{sender_name}}
+    - send_after_days: 4
+      subject: "How teams like {{company}} get one source of truth"
+      body: |
+        Hi {{first_name}},
+
+        Quick follow-up: most teams start by connecting their warehouse and defining two or three
+        core metrics, so every dashboard reports the same numbers.
+
+        Want me to send a short walkthrough tailored to {{company}}?
+
+        {{sender_name}}
+    - send_after_days: 10
+      subject: "Close the loop?"
+      body: |
+        Hi {{first_name}},
+
+        I don't want to clutter your inbox. If {{product_name}} isn't a priority right now, no problem.
+        If it is, just reply and I'll set something up.
+
+        {{sender_name}}
+
+# One-line "why" for the sales team. Only great/okay leads that were actually
+# scored call Claude; everyone else gets a free template sentence.
+reason:
+  use_ai: true
+  model: claude-haiku-5-5
+  max_tokens: 60 # a 20-word note is ~30 tokens; a cut-off reply falls back to the template
+  timeout_ms: 2000
+
+# Used by the eval to report cost per lead. Set these from your own plans.
+pricing:
+  # Apollo: Settings -> Billing -> credits. Divide plan price by monthly credits.
+  apollo_credit_usd: 0.025
+  # Claude Haiku 5.5, USD per million tokens
+  ai_input_per_mtok: 0.10
+  ai_output_per_mtok: 0.50
+  # Clay: credits your table's enrichment columns use per row, and the price of
+  # one credit (plan price / monthly credits). Check a test row in your table.
+  clay_credits_per_lead: 6
+  clay_credit_usd: 0.05

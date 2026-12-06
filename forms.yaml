@@ -1,0 +1,9 @@
+# Which ICP config each form uses. A form names itself with data-doorman-form-id
+# (or data-doorman="<id>") in the embed. Forms not listed here, and forms with no
+# id, use `default`. Every config file must sit inside this project.
+default: icp.yaml
+
+forms:
+  tallyline-home: icp.yaml
+  # A pricing-page form scored against a different ICP:
+  # pricing-page: icp/pricing.yaml

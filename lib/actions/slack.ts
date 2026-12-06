@@ -1,0 +1,67 @@
+import type { Enrichment } from "../enrich/types";
+import type { Lead } from "../lead";
+
+export type SlackOutcome = "sent" | "failed" | "skipped_no_webhook" | "skipped_muted";
+
+// Visitor-typed text goes into Slack, where "<!channel>" or "<https://evil|click>"
+// would ping everyone or disguise a link. Slack's rule: escape &, <, >.
+export function slackEscape(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+export function buildSlackMessage(lead: Lead, data: Enrichment, score: number, reason: string) {
+  const title = data.person.title ?? lead.role;
+  const company = data.company?.name ?? lead.company;
+  const facts = [
+    data.company?.employees ? `${data.company.employees} employees` : null,
+    data.company?.industry,
+    data.company?.fundingStage,
+  ].filter(Boolean);
+  const e = slackEscape;
+  const who = `${e(lead.name)}${title ? `, ${e(title)}` : ""} at ${e(company)}`;
+
+  return {
+    // Shown in notifications and on clients that can't render blocks.
+    text: `Great-fit demo request: ${who} (${score}/100)`,
+    blocks: [
+      { type: "header", text: { type: "plain_text", text: "New great-fit demo request", emoji: true } },
+      {
+        type: "section",
+        text: { type: "mrkdwn", text: `*${who}*\n${e(reason)}` },
+        fields: [
+          { type: "mrkdwn", text: `*Fit score*\n${score}/100` },
+          { type: "mrkdwn", text: `*Email*\n${e(lead.email)}` },
+          ...(facts.length ? [{ type: "mrkdwn", text: `*Company*\n${e(facts.join(" · "))}` }] : []),
+          ...(lead.team_size ? [{ type: "mrkdwn", text: `*Team size (form)*\n${e(lead.team_size)}` }] : []),
+        ],
+      },
+      ...(lead.need
+        ? [{ type: "context", elements: [{ type: "mrkdwn", text: `"${e(lead.need.slice(0, 280))}"` }] }]
+        : []),
+      { type: "context", elements: [{ type: "mrkdwn", text: "They were shown your booking calendar." }] },
+    ],
+  };
+}
+
+// Posts to a Slack incoming webhook. Never throws: a Slack outage must not
+// affect the visitor or lose the lead (it's already in Supabase).
+export async function sendSlackAlert(message: object): Promise<SlackOutcome> {
+  // DOORMAN_SLACK_MUTE=1 silences every Slack post (tests, local runs, demos).
+  if (process.env.DOORMAN_SLACK_MUTE === "1") return "skipped_muted";
+  const url = process.env.SLACK_WEBHOOK_URL;
+  if (!url) return "skipped_no_webhook";
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(message),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (res.ok) return "sent";
+    // The webhook URL is a secret, so log only the status and Slack's error code.
+    console.error("[doorman] Slack alert failed: HTTP", res.status, (await res.text()).slice(0, 100));
+  } catch (err) {
+    console.error("[doorman] Slack alert failed:", err instanceof Error ? err.name : "unknown");
+  }
+  return "failed";
+}

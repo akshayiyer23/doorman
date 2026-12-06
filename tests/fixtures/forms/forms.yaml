@@ -1,0 +1,3 @@
+default: icp.yaml
+forms:
+  pricing-page: icp/pricing.yaml

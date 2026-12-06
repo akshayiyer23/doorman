@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contact sales</title>
+</head>
+<body>
+  <!--
+    A plain HTML form Doorman didn't build: no framework, no styling, and field
+    names Doorman has never seen. Two things wire it up:
+      1. data-doorman="<form id>" on the form (+ map attributes for the odd names)
+      2. one <script> tag pointing at your Doorman deployment
+    Everything else (validation messages, the loading state, the result screen)
+    comes from embed.js. Point the script src at your own deployment.
+  -->
+  <h1>Contact sales</h1>
+
+  <form
+    data-doorman="plain-html-example"
+    data-doorman-map-email="contact_address"
+    data-doorman-map-company="org"
+    data-doorman-map-team-size="how_many_people"
+    data-doorman-map-need="anything_else"
+  >
+    <p><label>First name <input name="first_name" required></label></p>
+    <p><label>Last name <input name="last_name" required></label></p>
+    <p><label>Work email <input name="contact_address" type="email" required></label></p>
+    <p><label>Organization <input name="org" required></label></p>
+    <p><label>Job title <input name="job_title"></label></p>
+    <p>
+      <label>How many people on your team?
+        <select name="how_many_people">
+          <option value="">Pick one</option>
+          <option>1-10</option><option>11-50</option><option>51-200</option><option>201-1000</option><option>1000+</option>
+        </select>
+      </label>
+    </p>
+    <p><label>Anything else? <textarea name="anything_else"></textarea></label></p>
+    <!-- Bot trap: hidden from people. Doorman discards submissions that fill it. -->
+    <p style="display:none" aria-hidden="true"><input name="fax" tabindex="-1" autocomplete="off" data-doorman-honeypot></p>
+    <p><button type="submit">Talk to sales</button></p>
+  </form>
+
+  <!-- Optional: react to the decision yourself (works in normal and headless mode). -->
+  <script>
+    document.addEventListener("doorman:decided", function (e) {
+      console.log("Doorman decided:", e.detail.path, e.detail.action.type);
+    });
+  </script>
+
+  <script src="http://localhost:3000/embed.js" async></script>
+</body>
+</html>
