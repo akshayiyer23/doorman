@@ -278,7 +278,7 @@ One tradeoff: with the 1-credit rule, a matched person whose company Apollo does
 - **Mobile screenshots needed a real 390px viewport.** Chrome wouldn't shrink the window, and the "resized" screenshots
   were really 1440px. The review used 390×844 iframes, which give the page a true phone-width viewport.
 
-## Keep-your-form release (inspired by Greenware)
+## Keep-your-form release
 
 - **Attach to any form by attribute.** `<form data-doorman="<id>">` plus one script tag. Fields map in three tiers:
   `data-doorman-field` on an input, then `data-doorman-map-*` on the form, then common names (`work_email`,
@@ -329,8 +329,8 @@ One tradeoff: with the 1-credit rule, a matched person whose company Apollo does
   ~$0.00005 of Claude per lead. (An earlier draft quoted ~2¢ per lead, which relied on a placeholder Apollo price;
   cost is now stated in credits, which readers convert with their own plan's price.)
 - **Re-read the claims before shipping.** Three were wrong or too strong and were rewritten: "no server of its own"
-  (it runs on your Vercel), "refuses to start" (configs load on first request), and "Greenware can't work without
-  Clay" (it's built around Clay but accepts any webhook that answers, as its own example shows).
+  (it runs on your Vercel), "refuses to start" (configs load on first request), and a claim that a Clay-based router
+  can't work without Clay (one built around Clay can still accept any webhook that answers).
 - **Privacy scan.** Every name, email, domain, and company from both private lead files was searched across every file
   that could be committed. One hit: the made-up example CSV used a generic one-word company name that a real lead had also
   typed. Generic, but changed anyway. Final scan: 0 matches across 90 files.

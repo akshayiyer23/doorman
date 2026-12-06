@@ -29,8 +29,6 @@ Then it shows a booking calendar, a thank-you with follow-ups, or a polite redir
 
 <p><sub>✓ Free and open source &nbsp;&nbsp; ✓ Works with your existing form &nbsp;&nbsp; ✓ No Clay required &nbsp;&nbsp; ✓ Measured on real leads</sub></p>
 
-<sub>Inspired by <a href="https://github.com/eliasstravik/greenware">Greenware</a> (MIT). Doorman does the scoring itself, so you don't need Clay. I wrote the code from scratch.</sub>
-
 </div>
 
 ---
@@ -66,13 +64,13 @@ waits a day for an email, the student gets one too, and sales sorts it out by ha
 still on the page: buyers book a call on the spot, maybes get a thank-you and three drafted follow-ups, and people who
 were never a fit get a link to your docs or free trial.
 
-| | **Doorman** | Static thank-you page | Form-builder rules | Clay-only router, e.g. [Greenware](https://github.com/eliasstravik/greenware) | Custom backend |
+| | **Doorman** | Static thank-you page | Form-builder rules | Clay-based router | Custom backend |
 |---|:---:|:---:|:---:|:---:|:---:|
-| Free & open source | ✅ | ✅ | Depends on plan | ✅ | You own it |
+| Free & open source | ✅ | ✅ | Depends on plan | Varies | You own it |
 | Keeps your existing form | ✅ | ✅ | ❌ rebuild it | ✅ | ✅ |
 | Works without Clay | ✅ | ✅ | ✅ | ⚠️ built around Clay | ✅ |
 | ICP scoring built in | ✅ one YAML file | ❌ | ⚠️ typed answers only | In your Clay table | You build it |
-| Measured accuracy | ✅ [published](docs/results.md) | ❌ | ❌ | Not published | You'd build an eval |
+| Measured accuracy | ✅ [published](docs/results.md) | ❌ | ❌ | Varies | You'd build an eval |
 | Different action per lead | ✅ 4 actions | ❌ | ✅ | ✅ | ✅ |
 | Booking calendar in place | ✅ | ❌ | Varies | ✅ | You build it |
 | Slack alert for great fits | ✅ | ❌ | Via integrations | Via Clay | You build it |
@@ -80,10 +78,6 @@ were never a fit get a link to your docs or free trial.
 | Weekly signal re-rank of okay leads | ✅ Clay CSV loop | ❌ | ❌ | Possible in Clay | You build it |
 | Spend limit + enrichment cache | ✅ | n/a | n/a | Clay credits | You build it |
 | Tally / Typeform | ⚠️ Tally beta, no Typeform | n/a | ✅ | ✅ both | You build it |
-
-**Where Greenware is the better pick:** Choose it if your enrichment and routing logic already live in Clay and
-should stay there, if you need Typeform today, or if you want form-provider webhooks verified on the server rather
-than Doorman's client-side Tally path.
 
 ### Decide in about a second
 
@@ -306,6 +300,6 @@ Docs: [Results](docs/results.md) · [Weekly Clay re-rank](docs/clay-signals.md) 
 
 <p><sub>✓ Free and open source &nbsp;&nbsp; ✓ Works with your existing form &nbsp;&nbsp; ✓ No Clay required &nbsp;&nbsp; ✓ Measured on real leads</sub></p>
 
-<sub>Built by <b>Akshay Iyer</b> · <a href="https://www.linkedin.com/in/akshay-iyer-ab64ba259/">LinkedIn</a> · Inspired by <a href="https://github.com/eliasstravik/greenware">Greenware</a> by Elias Stråvik (MIT) · <a href="LICENSE">MIT License</a></sub>
+<sub>Built by <b>Akshay Iyer</b> · <a href="https://www.linkedin.com/in/akshay-iyer-ab64ba259/">LinkedIn</a> · <a href="LICENSE">MIT License</a><br>Inspired by Greenware by Elias Stråvik.</sub>
 
 </div>
