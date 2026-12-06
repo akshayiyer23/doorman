@@ -159,7 +159,7 @@ export function buildDigest(top: DigestLead[]): { text: string; blocks: object[]
       { type: "header", text: { type: "plain_text", text: title, emoji: true } },
       {
         type: "context",
-        elements: [{ type: "mrkdwn", text: "Okay-fit leads from the last week, re-ranked by Clay signals. Highest first." }],
+        elements: [{ type: "mrkdwn", text: "These are last week's okay-fit leads, ranked by Clay signal score from highest to lowest." }],
       },
       ...top.map((l, i) => ({
         type: "section",

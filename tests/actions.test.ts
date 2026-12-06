@@ -111,7 +111,17 @@ describe("follow-up drafts", () => {
     for (const d of drafts) expect(d.subject + d.body).not.toMatch(/\{\{|\}\}/);
     expect(drafts[0].subject).toBe("Tallyline for Acme"); // the name they typed, not Apollo's "Acme Inc"
     expect(drafts[0].body).toContain('Hi Ada,');
-    expect(drafts[0].body).toContain('You mentioned "our dashboards disagree on revenue", which is exactly the kind of problem');
+    expect(drafts[0].body).toContain('You mentioned "our dashboards disagree on revenue". Tallyline defines revenue, pipeline');
+  });
+
+  it("reads like a person wrote it: no stock openers, one ask, short", () => {
+    const drafts = templateDrafts(templateVars(lead, data, config.followups), config.followups);
+    for (const d of drafts) {
+      const text = `${d.subject}\n${d.body}`;
+      expect(text).not.toMatch(/hope this (email )?finds you|circling back|circle back|touching base|touch base|just checking in|quick follow-up|close the loop/i);
+      expect((d.body.match(/\?/g) ?? []).length).toBeLessThanOrEqual(1);
+      expect(d.body.split(/\s+/).length).toBeLessThan(60);
+    }
   });
 
   it("un-wraps template line breaks but keeps paragraphs", () => {
@@ -124,7 +134,7 @@ describe("follow-up drafts", () => {
 
   it("uses the fallback phrase when the visitor didn't say what they need", () => {
     const drafts = templateDrafts(templateVars({ ...lead, need: undefined }, null, config.followups), config.followups);
-    expect(drafts[0].body).toContain("You mentioned getting your metrics into one place, which");
+    expect(drafts[0].body).toContain("You mentioned getting your metrics into one place. Tallyline defines");
     expect(drafts[0].subject).toBe("Tallyline for Acme");
   });
 

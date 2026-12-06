@@ -38,7 +38,7 @@ export function buildSlackMessage(lead: Lead, data: Enrichment, score: number, r
       ...(lead.need
         ? [{ type: "context", elements: [{ type: "mrkdwn", text: `"${e(lead.need.slice(0, 280))}"` }] }]
         : []),
-      { type: "context", elements: [{ type: "mrkdwn", text: "They were shown your booking calendar." }] },
+      { type: "context", elements: [{ type: "mrkdwn", text: "Doorman showed them your booking calendar." }] },
     ],
   };
 }

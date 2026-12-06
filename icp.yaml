@@ -213,30 +213,30 @@ followups:
       body: |
         Hi {{first_name}},
 
-        Thanks for asking about {{product_name}}. You mentioned {{need}}, which is exactly the
-        kind of problem we help data teams with.
+        Thanks for asking about {{product_name}}. You mentioned {{need}}. {{product_name}} defines
+        revenue, pipeline, and product metrics once, so every dashboard shows the same number.
 
-        Would a 20-minute call this week be useful? Happy to show how teams like {{company}} set it up.
+        Could you do a 20-minute call this week?
 
         {{sender_name}}
     - send_after_days: 4
-      subject: "How teams like {{company}} get one source of truth"
+      subject: "Getting {{company}}'s dashboards to agree"
       body: |
         Hi {{first_name}},
 
-        Quick follow-up: most teams start by connecting their warehouse and defining two or three
-        core metrics, so every dashboard reports the same numbers.
+        Most teams start by connecting their warehouse and defining two or three core metrics.
+        From then on, every dashboard reports the same numbers.
 
-        Want me to send a short walkthrough tailored to {{company}}?
+        Want me to send a short walkthrough for {{company}}?
 
         {{sender_name}}
     - send_after_days: 10
-      subject: "Close the loop?"
+      subject: "Last note from me"
       body: |
         Hi {{first_name}},
 
-        I don't want to clutter your inbox. If {{product_name}} isn't a priority right now, no problem.
-        If it is, just reply and I'll set something up.
+        This is my last email about {{product_name}}. If it isn't a priority right now, no problem.
+        If it is, just reply and I'll send a few times for a call.
 
         {{sender_name}}
 
